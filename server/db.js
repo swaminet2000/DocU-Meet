@@ -46,8 +46,14 @@ let sqliteDb = null;
 
 async function getPgPool() {
   if (!pgPool) {
-    const { Pool } = await import('@neondatabase/serverless');
-    pgPool = new Pool({ connectionString: getPostgresUrl() });
+    const { default: pg } = await import('pg');
+    const connectionString = getPostgresUrl();
+    const isLocal = connectionString.includes('localhost') || connectionString.includes('127.0.0.1');
+    pgPool = new pg.Pool({
+      connectionString,
+      max: 5,
+      ssl: isLocal ? false : { rejectUnauthorized: false }
+    });
   }
   return pgPool;
 }
