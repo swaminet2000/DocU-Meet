@@ -368,7 +368,7 @@ export function LoginPage({ onAuthenticated }: Props) {
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => quickDemoLogin('aarav@documeet.clinic')}
+                  onClick={() => quickDemoLogin('pankaj@documeet.clinic')}
                   className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-left hover:border-[#2b1d84] hover:bg-indigo-50/40"
                 >
                   <div className="text-xs font-bold text-slate-800">Dr. Pankaj Suralkar</div>
