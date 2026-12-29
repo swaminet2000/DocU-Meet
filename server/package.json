@@ -8,6 +8,8 @@
     "start": "node index.js"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/blob": "^3.0.1",
     "cors": "^2.8.5",
     "docu-meet": "file:..",
     "express": "^4.21.2",

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vercel
+.env
+.env.*
+server/documeet.db
+server/uploads/
+*.tsbuildinfo
+.DS_Store
