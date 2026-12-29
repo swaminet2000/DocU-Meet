@@ -8,7 +8,10 @@ interface Props {
 
 export function DocumentViewerModal({ doc, onClose }: Props) {
   if (!doc) return null;
-  const fileUrl = doc.file_name.startsWith('http') ? doc.file_name : `/uploads/${doc.file_name}`;
+  const fileUrl =
+    doc.file_name.startsWith('http') || doc.file_name.startsWith('data:')
+      ? doc.file_name
+      : `/uploads/${doc.file_name}`;
   const isImage = doc.mime_type.startsWith('image/');
   const isPdf = doc.mime_type === 'application/pdf' || doc.original_name.toLowerCase().endsWith('.pdf');
 

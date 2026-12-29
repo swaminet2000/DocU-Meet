@@ -52,6 +52,12 @@ async function saveUploadedFile(file, folder = 'uploads') {
     return { url: blob.url, storedName: blob.url };
   }
 
+  if (process.env.VERCEL) {
+    const mime = file.mimetype || 'application/octet-stream';
+    const dataUrl = `data:${mime};base64,${file.buffer.toString('base64')}`;
+    return { url: dataUrl, storedName: dataUrl };
+  }
+
   if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
@@ -779,7 +785,7 @@ app.delete(
 
     if (doc.file_name.startsWith('http') && process.env.BLOB_READ_WRITE_TOKEN) {
       await del(doc.file_name).catch(() => {});
-    } else {
+    } else if (!doc.file_name.startsWith('data:') && !doc.file_name.startsWith('http')) {
       const filePath = path.join(uploadsDir, doc.file_name);
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
