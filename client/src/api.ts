@@ -86,8 +86,14 @@ export const api = {
   updatePatient: (id: number, payload: Partial<Patient> & { refresh_ai?: boolean }) =>
     request<Patient>(`/api/patients/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
   deletePatient: (id: number) => request<{ deleted: boolean }>(`/api/patients/${id}`, { method: 'DELETE' }),
-  refreshPatientAI: (id: number) =>
-    request<{ ai_summary: string; ai_suggestions: string[] }>(`/api/patients/${id}/ai-refresh`, { method: 'POST' }),
+  refreshPatientAI: (
+    id: number,
+    options?: { mode?: 'default' | 'alternative' | 'deeper'; prompt?: string; variant?: number }
+  ) =>
+    request<{ ai_summary: string; ai_suggestions: string[] }>(`/api/patients/${id}/ai-refresh`, {
+      method: 'POST',
+      body: JSON.stringify(options || {})
+    }),
   shiftPatient: (id: number, to_doctor_id: number, reason: string) =>
     request<{ shifted: boolean }>(`/api/patients/${id}/shift`, {
       method: 'POST',

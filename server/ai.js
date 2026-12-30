@@ -2,14 +2,27 @@
  * Clinical AI Summary & Suggestion Engine for DocU Meet.
  * Uses rule-based clinical triage + optional Gemini API if GEMINI_API_KEY is set in env.
  */
-export async function generatePatientAIInsights(patient) {
+export async function generatePatientAIInsights(patient, options = {}) {
+  const { mode = 'default', prompt: doctorPrompt = '', variant = 0 } = options;
   const apiKey = process.env.GEMINI_API_KEY;
   if (apiKey) {
     try {
+      const modeInstruction =
+        mode === 'alternative'
+          ? `The doctor is asking for BETTER ALTERNATIVE clinical solutions (attempt #${variant + 1}). Provide a fresh perspective, alternative treatment/management pathways, non-pharmacological options, or alternative differential diagnoses.`
+          : mode === 'deeper'
+          ? `The doctor needs MORE CLINICAL HELP. Provide deeper diagnostic workup steps, specific red-flag criteria, and practical patient counseling points.`
+          : '';
+
+      const customInstruction = doctorPrompt?.trim()
+        ? `\nDoctor's specific question: "${doctorPrompt.trim()}". Address this directly in the summary and suggestions.`
+        : '';
+
       const prompt = `You are a clinical decision-support assistant for a doctor in DocU Meet clinic.
 Based ONLY on the patient's quick information below, return valid JSON with two keys:
 - "summary": a concise 1-2 sentence clinical summary of the patient.
 - "suggestions": an array of 3-4 short, actionable clinical suggestions (differential considerations, vital red flags, recommended checks/labs, allergy precautions).
+${modeInstruction}${customInstruction}
 
 Patient Quick Info:
 Name: ${patient.full_name}, Age: ${patient.age || 'N/A'}, Gender: ${patient.gender || 'N/A'}
@@ -46,10 +59,11 @@ Emergency Online: ${patient.is_emergency_online ? 'Yes' : 'No'}`;
     }
   }
 
-  return buildRuleBasedInsights(patient);
+  return buildRuleBasedInsights(patient, { mode, prompt: doctorPrompt, variant });
 }
 
-function buildRuleBasedInsights(p) {
+function buildRuleBasedInsights(p, options = {}) {
+  const { mode = 'default', prompt: doctorPrompt = '', variant = 0 } = options;
   const ageStr = p.age ? `${p.age}${p.gender ? p.gender[0].toUpperCase() : ''}` : (p.gender || 'Patient');
   const complaint = (p.chief_complaint || 'general consultation').trim();
   const allergies = (p.allergies || '').trim();
@@ -126,6 +140,45 @@ function buildRuleBasedInsights(p) {
   if (suggestions.length === 0) {
     suggestions.push('Review complete vitals, medication reconciliation, and relevant lab/imaging history before finalizing Rx.');
     suggestions.push('Set a follow-up reminder if symptoms do not improve within 48–72 hours.');
+  }
+
+  if (mode === 'alternative') {
+    const altSets = [
+      [
+        `Alternative approach: consider conservative symptom-relief first (hydration, rest, targeted topical/non-NSAID support) if red flags are absent.`,
+        `Cross-check for drug-free or step-down options before escalating dosage, keeping ${allergies || 'patient tolerance'} in mind.`,
+        `If first-line response is suboptimal in 48h, switch class or add targeted diagnostic confirmation before empiric therapy.`
+      ],
+      [
+        `Second-line strategy: evaluate combination vs monotherapy based on symptom severity and ${chronic || 'baseline comorbidities'}.`,
+        `Consider targeted lab/imaging confirmation (${/pain|joint|hand|back/.test(lowerComplaint) ? 'X-ray / inflammatory markers' : 'CBC / basic metabolic panel'}) to narrow the differential.`,
+        `Schedule an early 48–72h review or tele-check-in to assess response and adjust the plan safely.`
+      ],
+      [
+        `Specialist-aligned alternative: rule out referred or atypical causes of "${complaint}" before committing to long-term medication.`,
+        `Pair short-course symptomatic relief with preventive lifestyle/ergonomic guidance to reduce recurrence.`,
+        `Document clear return precautions so the patient knows when to seek urgent evaluation.`
+      ]
+    ];
+    const picked = altSets[variant % altSets.length];
+    return {
+      summary: `Alternative clinical plan for ${ageStr} (${complaint}): ${picked[0]}`,
+      suggestions: [...picked, ...(allergies && allergies.toLowerCase() !== 'none' ? [`Allergy guard: strictly avoid ${allergies}.`] : [])].slice(0, 4)
+    };
+  }
+
+  if (mode === 'deeper' || doctorPrompt?.trim()) {
+    const extra = [];
+    if (doctorPrompt?.trim()) {
+      extra.push(`Regarding "${doctorPrompt.trim()}": correlate with ${complaint}${vitalNotes.length ? ` (${vitalNotes.join(', ')})` : ''} and verify against ${allergies || 'no reported allergies'}.`);
+    }
+    extra.push(`Workup checklist: confirm symptom onset/progression, prior self-medication, and baseline organ function if prescribing systemic therapy.`);
+    extra.push(`Red-flag counseling: advise immediate review for worsening pain, high fever, breathlessness, or new neurological/systemic signs.`);
+    extra.push(`Follow-up plan: reassess within 48–72 hours or earlier if symptoms escalate.`);
+    return {
+      summary: summaryParts.join(' '),
+      suggestions: extra.slice(0, 4)
+    };
   }
 
   return {

@@ -42,9 +42,8 @@ export function LoginPage({ onAuthenticated }: Props) {
         orbitRef.current.style.transform = `rotate(${(elapsed * 12) % 360}deg)`;
       }
       if (portraitRef.current) {
-        const y = Math.sin(elapsed * 1.6) * 5;
         const scale = 1 + Math.sin(elapsed * 1.2) * 0.012;
-        portraitRef.current.style.transform = `translateY(${y}px) scale(${scale})`;
+        portraitRef.current.style.transform = `scale(${scale})`;
       }
       rafId = requestAnimationFrame(animate);
     };
@@ -144,22 +143,30 @@ export function LoginPage({ onAuthenticated }: Props) {
               ref={orbitRef}
               className="pointer-events-none absolute inset-0 rounded-full border border-dashed border-white/30"
             >
-              <span className="absolute -right-1.5 top-1/4 h-3.5 w-3.5 rounded-full bg-rose-500 ring-4 ring-rose-500/25" />
-              <span className="absolute left-6 bottom-6 h-3.5 w-3.5 rounded-full bg-emerald-400 ring-4 ring-emerald-400/25" />
+              <span
+                className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-500 ring-4 ring-rose-500/25"
+                style={{ left: '93.30%', top: '25%' }}
+              />
+              <span
+                className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400 ring-4 ring-emerald-400/25"
+                style={{ left: '14.64%', top: '85.36%' }}
+              />
             </div>
 
-            {/* Real Doctor Portrait seamlessly blended with live JS float */}
+            {/* Real Doctor Portrait seamlessly centered & clipped to the purple ring */}
             <div
               ref={portraitRef}
-              className="relative flex items-center justify-center h-[290px] w-[290px] sm:h-[310px] sm:w-[310px]"
+              className="relative h-[250px] w-[250px] sm:h-[268px] sm:w-[268px] overflow-hidden rounded-full"
             >
               <img
                 src="/doctor-hero.jpg"
                 alt="DocU Meet Doctor"
-                className="h-full w-full object-contain"
+                className="pointer-events-none absolute max-w-none select-none"
                 style={{
-                  maskImage: 'radial-gradient(circle at 48% 52%, black 52%, transparent 69%)',
-                  WebkitMaskImage: 'radial-gradient(circle at 48% 52%, black 52%, transparent 69%)'
+                  width: '150.74%',
+                  height: '134.12%',
+                  left: '-17.51%',
+                  top: '-22.94%'
                 }}
               />
             </div>

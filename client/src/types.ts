@@ -61,6 +61,7 @@ export interface Patient {
   full_name: string;
   photo_url?: string;
   age: number | null;
+  age_group?: string;
   gender: string;
   phone: string;
   blood_group: string;
@@ -95,6 +96,8 @@ export interface Patient {
   paid_at: string;
   followup_date: string;
   followup_note: string;
+  specialist_referral?: string;
+  specialist_note?: string;
   followup_dismissed: boolean;
   document_count?: number;
   active_token_number?: number | null;
@@ -160,6 +163,8 @@ export interface FollowupAlert {
   phone: string;
   followup_date: string;
   followup_note: string;
+  specialist_referral?: string;
+  specialist_note?: string;
   followup_dismissed: number;
   assigned_doctor_id: number;
   doctor_name: string;

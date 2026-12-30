@@ -502,6 +502,7 @@ app.post(
       full_name: body.full_name.trim(),
       photo_url: '',
       age: body.age ? Number(body.age) : null,
+      age_group: body.age_group || '',
       gender: body.gender || 'Other',
       phone: body.phone || '',
       blood_group: body.blood_group || '',
@@ -534,6 +535,8 @@ app.post(
       paid_at: paidAt,
       followup_date: body.followup_date || '',
       followup_note: body.followup_note || '',
+      specialist_referral: body.specialist_referral || '',
+      specialist_note: body.specialist_note || '',
       followup_dismissed: 0,
       created_by_id: actor.id,
       created_at: now,
@@ -617,6 +620,7 @@ app.put(
         $set: {
           full_name: merged.full_name,
           age: merged.age ? Number(merged.age) : null,
+          age_group: merged.age_group || '',
           gender: merged.gender || 'Other',
           phone: merged.phone || '',
           blood_group: merged.blood_group || '',
@@ -649,6 +653,8 @@ app.put(
           paid_at: paidAt,
           followup_date: merged.followup_date || '',
           followup_note: merged.followup_note || '',
+          specialist_referral: merged.specialist_referral || '',
+          specialist_note: merged.specialist_note || '',
           followup_dismissed:
             body.followup_date !== undefined && body.followup_date !== existing.followup_date
               ? 0
@@ -713,7 +719,8 @@ app.post(
     const patient = await db.collection('patients').findOne({ id }, NO_ID);
     if (!patient) return res.status(404).json({ error: 'Patient not found' });
 
-    const ai = await generatePatientAIInsights(patient);
+    const { mode, prompt, variant } = req.body || {};
+    const ai = await generatePatientAIInsights(patient, { mode, prompt, variant });
     await db.collection('patients').updateOne(
       { id },
       {

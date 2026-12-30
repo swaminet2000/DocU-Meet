@@ -1,5 +1,40 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { MongoClient } from 'mongodb';
+import { createLocalDb } from './localDb.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+function loadEnvFiles() {
+  const candidates = [
+    path.resolve(__dirname, '../.env'),
+    path.resolve(__dirname, '../.env.local'),
+    path.resolve(__dirname, '.env'),
+    path.resolve(__dirname, '.env.local')
+  ];
+  for (const file of candidates) {
+    if (!fs.existsSync(file)) continue;
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq === -1) continue;
+      const key = trimmed.slice(0, eq).trim();
+      let val = trimmed.slice(eq + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (key && !(key in process.env)) {
+        process.env[key] = val;
+      }
+    }
+  }
+}
+
+loadEnvFiles();
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -20,7 +55,15 @@ const getMongoUri = () => process.env.MONGODB_URI || process.env.MONGO_URL || ''
 export async function getDb() {
   const uri = getMongoUri();
   if (!uri) {
-    throw new Error('MONGODB_URI environment variable is not set.');
+    if (!globalThis.__documeetLocalDb) {
+      console.warn(
+        process.env.VERCEL
+          ? 'MONGODB_URI not set — using ephemeral /tmp JSON store on Vercel.'
+          : 'MONGODB_URI not set — using local JSON store (server/local-db.json).'
+      );
+      globalThis.__documeetLocalDb = createLocalDb();
+    }
+    return globalThis.__documeetLocalDb;
   }
 
   if (!globalThis.__documeetMongoClientPromise) {

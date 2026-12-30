@@ -272,7 +272,7 @@ export function DoctorDashboard({
                         </div>
                       </td>
                       <td className="border-y border-[#dce3f0] px-3 py-2.5 text-slate-600 whitespace-nowrap group-hover:border-indigo-300">
-                        {p.age ? `${p.age}y` : '-'}
+                        {p.age_group || (p.age ? `${p.age}y` : '-')}
                       </td>
                       <td className="border-y border-[#dce3f0] px-3 py-2.5 max-w-[260px] truncate text-slate-700 group-hover:border-indigo-300">
                         {p.chief_complaint || 'General consultation'}

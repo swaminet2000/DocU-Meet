@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Stethoscope,
   Users,
   Ticket,
   Calendar,
@@ -37,6 +36,7 @@ import type {
   User
 } from './types';
 import { PatientFormModal } from './components/PatientFormModal';
+import { M3Select } from './components/M3FormControls';
 import { DocumentViewerModal } from './components/DocumentViewerModal';
 import { DoctorSplitConsult } from './components/DoctorSplitConsult';
 import { TokenQueueView } from './components/TokenQueueView';
@@ -184,6 +184,19 @@ export default function App() {
     setTab('consult');
   };
 
+  const openAddPatient = () => {
+    setEditingPatient(null);
+    if (!consultPatientId) {
+      const activeTok =
+        tokens.find((t) => t.status === 'in_consultation') ||
+        tokens.find((t) => t.status === 'waiting');
+      const fallbackId = activeTok?.patient_id || patients[0]?.id;
+      if (fallbackId) setConsultPatientId(fallbackId);
+    }
+    setTab('consult');
+    setFormOpen(true);
+  };
+
   return (
     <div className="min-h-screen flex bg-gradient-to-br from-[#f4f7fe] via-[#eef3fc] to-[#f8faff]">
       {/* LEFT VERTICAL INDIGO SIDEBAR */}
@@ -228,33 +241,6 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => {
-                if (!consultPatientId) {
-                  const activeTok =
-                    tokens.find((t) => t.status === 'in_consultation') ||
-                    tokens.find((t) => t.status === 'waiting');
-                  const fallbackId = activeTok?.patient_id || patients[0]?.id;
-                  if (fallbackId) {
-                    setConsultPatientId(fallbackId);
-                  } else {
-                    showToast('No patients available yet. Add a patient first.', 'err');
-                    return;
-                  }
-                }
-                setTab('consult');
-              }}
-              title="Current Patient"
-              className={`flex h-11 w-full items-center justify-center rounded-xl transition ${
-                tab === 'consult'
-                  ? 'bg-[#4535b5] text-white shadow-sm'
-                  : 'text-indigo-200 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              <Stethoscope className="h-5 w-5" />
-            </button>
-
-            <button
-              type="button"
               onClick={() => setTab('profile')}
               title="Doctor Profile Details"
               className={`flex h-11 w-full items-center justify-center rounded-xl transition ${
@@ -291,7 +277,7 @@ export default function App() {
       {/* RIGHT CONTENT SHELL */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Top Search & Greeting Header */}
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-[#f4f7fe]/95 px-5 py-4 backdrop-blur-xs sm:px-7">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-3 py-3">
           <div className="relative w-full max-w-sm">
             <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
             <input
@@ -420,7 +406,7 @@ export default function App() {
       )}
 
       {/* Main Content */}
-      <main key={tab} className="animate-fade-up w-full flex-1 px-5 pb-8 sm:px-7">
+      <main key={tab} className="animate-fade-up w-full flex-1 px-3 pt-3 pb-6">
         {tab === 'home' && (
           <DoctorDashboard
             patients={patients}
@@ -430,10 +416,7 @@ export default function App() {
             searchQuery={search}
             onOpenConsult={openConsult}
             onOpenAppointments={() => setTab('appointments')}
-            onOpenAddPatient={() => {
-              setEditingPatient(null);
-              setFormOpen(true);
-            }}
+            onOpenAddPatient={openAddPatient}
             onStartVideoCall={(p) => setVideoCallPatient(p)}
           />
         )}
@@ -456,22 +439,20 @@ export default function App() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-slate-500">
-                  <Filter className="h-3.5 w-3.5" />
-                  <select
-                    value={doctorFilter}
-                    onChange={(e) => {
-                      setDoctorFilter(e.target.value);
-                      setPatientPage(1);
-                    }}
-                    className="bg-transparent text-xs font-medium text-slate-700 focus:outline-none"
-                  >
-                    <option value="">All Doctors</option>
-                    {doctors.map((d) => (
-                      <option key={d.id} value={d.id}>{d.name}</option>
-                    ))}
-                  </select>
-                </div>
+                <M3Select
+                  label="Doctor"
+                  value={doctorFilter}
+                  onChange={(e) => {
+                    setDoctorFilter(e.target.value);
+                    setPatientPage(1);
+                  }}
+                  className="min-w-[140px]"
+                >
+                  <option value="">All Doctors</option>
+                  {doctors.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </M3Select>
 
                 <div className="relative">
                   <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
@@ -487,10 +468,7 @@ export default function App() {
                 </div>
 
                 <button
-                  onClick={() => {
-                    setEditingPatient(null);
-                    setFormOpen(true);
-                  }}
+                  onClick={openAddPatient}
                   className="md-btn-filled inline-flex items-center gap-1.5 px-4 py-2 text-xs"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add Patient
@@ -543,7 +521,7 @@ export default function App() {
                                 </div>
                               </td>
                               <td className="border-y border-[#dce3f0] px-3 py-2.5 text-xs text-slate-700 group-hover:border-indigo-300">
-                                {p.age ? `${p.age}y` : '-'}
+                                {p.age_group || (p.age ? `${p.age}y` : '-')}
                               </td>
                               <td className="border-y border-[#dce3f0] px-3 py-2.5 text-xs text-slate-700 max-w-[280px] truncate group-hover:border-indigo-300">
                                 {p.chief_complaint || 'General consultation'}
@@ -719,7 +697,12 @@ export default function App() {
         patient={editingPatient}
         doctors={doctors}
         settings={settings}
-        onClose={() => setFormOpen(false)}
+        onClose={() => {
+          setFormOpen(false);
+          if (!editingPatient) {
+            setTab('patients');
+          }
+        }}
         onSaved={(saved) => {
           setFormOpen(false);
           showToast(editingPatient ? 'Patient updated' : 'Patient added & AI summary generated');

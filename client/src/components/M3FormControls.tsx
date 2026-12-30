@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 
 interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -36,13 +37,23 @@ interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
 /** Material Design 3 Outlined Textarea with floating notch label */
 export function M3TextArea({ label, className = '', id, ...props }: TextAreaProps) {
   const inputId = id || `m3-ta-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  const taRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    const el = taRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 6}px`;
+  }, [props.value]);
+
   return (
     <div className={`relative ${className}`}>
       <textarea
+        ref={taRef}
         id={inputId}
         placeholder=" "
         {...props}
-        className="peer w-full rounded-lg border border-[#cac4d0] bg-white px-3 pt-2.5 pb-1.5 text-xs text-[#1c1b1f] transition-all focus:border-2 focus:border-[#2b1d84] focus:px-[11px] focus:pt-[9px] focus:pb-[5px] focus:outline-none disabled:bg-slate-100"
+        className="peer w-full resize-none overflow-hidden rounded-lg border border-[#cac4d0] bg-white px-3 pt-2.5 pb-1.5 text-xs text-[#1c1b1f] transition-all focus:border-2 focus:border-[#2b1d84] focus:px-[11px] focus:pt-[9px] focus:pb-[5px] focus:outline-none disabled:bg-slate-100"
       />
       <label
         htmlFor={inputId}
